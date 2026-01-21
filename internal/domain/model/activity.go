@@ -4,14 +4,14 @@ import "time"
 
 // Activity 活动领域模型
 type Activity struct {
-	ID            int64
-	Name          string
-	Status        int // 0-报名中 1-已截止 2-已开奖
-	SignStartTime time.Time
-	SignEndTime   time.Time
-	DrawTime      time.Time
-	CreateTime    time.Time
-	UpdateTime    time.Time
+	ID            int64     `db:"id"`
+	Name          string    `db:"name"`
+	Status        int       `db:"status"` // 0-报名中 1-已截止 2-已开奖
+	SignStartTime time.Time `db:"sign_start_time"`
+	SignEndTime   time.Time `db:"sign_end_time"`
+	DrawTime      time.Time `db:"draw_time"`
+	CreateTime    time.Time `db:"create_time"`
+	UpdateTime    time.Time `db:"update_time"`
 }
 
 // ActivityStatus 活动状态常量

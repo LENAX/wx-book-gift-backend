@@ -23,7 +23,7 @@ type ServerConfig struct {
 
 // DatabaseConfig 数据库配置
 type DatabaseConfig struct {
-	Type  string      `yaml:"type"`
+	Type   string       `yaml:"type"`
 	SQLite SQLiteConfig `yaml:"sqlite"`
 	MySQL  MySQLConfig  `yaml:"mysql"`
 }
@@ -61,7 +61,7 @@ var globalConfig *Config
 // Load 加载配置文件
 func Load(env string) (*Config, error) {
 	configPath := fmt.Sprintf("config/%s.yaml", env)
-	
+
 	data, err := os.ReadFile(configPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read config file %s: %w", configPath, err)

@@ -60,7 +60,12 @@ func (s *SignupService) DoSignup(user *model.User, gift *model.Gift) error {
 		return err
 	}
 
-	// 2. 保存礼品信息
+	// 2. 设置gift的UserID（如果还未设置）
+	if gift.UserID == 0 {
+		gift.UserID = user.ID
+	}
+
+	// 3. 保存礼品信息
 	if err := s.giftRepo.Save(gift); err != nil {
 		return err
 	}

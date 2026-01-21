@@ -4,16 +4,17 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/gin-gonic/gin"
 	"wx-book-gift/internal/application"
 	"wx-book-gift/internal/infrastructure/wechat"
 	"wx-book-gift/pkg/response"
+
+	"github.com/gin-gonic/gin"
 )
 
 // UserHandler 用户侧处理器
 type UserHandler struct {
-	userApp     *application.UserApp
-	wechatAuth  *wechat.WechatAuth
+	userApp    *application.UserApp
+	wechatAuth *wechat.WechatAuth
 }
 
 // NewUserHandler 创建用户处理器

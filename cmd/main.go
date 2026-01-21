@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/gin-gonic/gin"
 	"wx-book-gift/internal/api"
 	"wx-book-gift/internal/application"
 	"wx-book-gift/internal/domain/service"
@@ -14,6 +13,8 @@ import (
 	"wx-book-gift/internal/infrastructure/wechat"
 	"wx-book-gift/pkg/config"
 	"wx-book-gift/pkg/logger"
+
+	"github.com/gin-gonic/gin"
 )
 
 func main() {

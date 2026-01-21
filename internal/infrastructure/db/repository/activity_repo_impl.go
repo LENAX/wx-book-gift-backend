@@ -3,9 +3,10 @@ package repository
 import (
 	"time"
 
-	"github.com/jmoiron/sqlx"
 	"wx-book-gift/internal/domain/model"
 	"wx-book-gift/internal/domain/repository"
+
+	"github.com/jmoiron/sqlx"
 )
 
 type activityRepoImpl struct {
