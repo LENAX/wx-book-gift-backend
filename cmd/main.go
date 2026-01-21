@@ -1,0 +1,76 @@
+package main
+
+import (
+	"flag"
+	"fmt"
+	"os"
+
+	"github.com/gin-gonic/gin"
+	"wx-book-gift/internal/api"
+	"wx-book-gift/internal/application"
+	"wx-book-gift/internal/domain/service"
+	"wx-book-gift/internal/infrastructure/db"
+	repo "wx-book-gift/internal/infrastructure/db/repository"
+	"wx-book-gift/internal/infrastructure/wechat"
+	"wx-book-gift/pkg/config"
+	"wx-book-gift/pkg/logger"
+)
+
+func main() {
+	// 解析命令行参数
+	env := flag.String("env", "dev", "环境: dev 或 prod")
+	flag.Parse()
+
+	// 加载配置
+	cfg, err := config.Load(*env)
+	if err != nil {
+		fmt.Printf("加载配置失败: %v\n", err)
+		os.Exit(1)
+	}
+
+	// 初始化日志
+	logger.Init(cfg)
+	log := logger.Get()
+
+	// 连接数据库
+	database, err := db.NewConnection(cfg)
+	if err != nil {
+		log.Fatalf("连接数据库失败: %v", err)
+	}
+	defer database.Close()
+
+	// 执行数据库迁移
+	if err := db.Migrate(database, cfg); err != nil {
+		log.Fatalf("数据库迁移失败: %v", err)
+	}
+
+	// 创建仓库
+	userRepo := repo.NewUserRepo(database)
+	activityRepo := repo.NewActivityRepo(database)
+	giftRepo := repo.NewGiftRepo(database)
+	drawResultRepo := repo.NewDrawResultRepo(database)
+
+	// 创建领域服务
+	signupService := service.NewSignupService(activityRepo, giftRepo, userRepo)
+	resultQueryService := service.NewResultQueryService(drawResultRepo, userRepo, giftRepo)
+
+	// 创建应用服务
+	userApp := application.NewUserApp(userRepo, activityRepo, giftRepo, signupService, resultQueryService)
+	adminApp := application.NewAdminApp(activityRepo, giftRepo, drawResultRepo, userRepo)
+
+	// 创建微信授权服务
+	wechatAuth := wechat.NewWechatAuth(cfg)
+
+	// 设置路由
+	router := api.SetupRouter(userApp, adminApp, wechatAuth)
+
+	// 设置Gin模式
+	gin.SetMode(cfg.Server.Mode)
+
+	// 启动服务
+	addr := fmt.Sprintf(":%d", cfg.Server.Port)
+	log.Infof("服务启动在端口 %d", cfg.Server.Port)
+	if err := router.Run(addr); err != nil {
+		log.Fatalf("服务启动失败: %v", err)
+	}
+}

@@ -1,0 +1,25 @@
+# 开发环境配置
+server:
+  port: 8080
+  mode: debug
+
+database:
+  type: sqlite  # sqlite 或 mysql
+  sqlite:
+    path: ./data/dev.db
+  mysql:
+    host: localhost
+    port: 3306
+    user: root
+    password: ""
+    database: wx_book_gift
+    charset: utf8mb4
+
+wechat:
+  app_id: ""  # 微信公众号AppID
+  app_secret: ""  # 微信公众号AppSecret
+  redirect_uri: ""  # 授权回调地址
+
+log:
+  level: debug
+  format: text
