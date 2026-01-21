@@ -10,6 +10,7 @@ import (
 	"wx-book-gift/internal/domain/service"
 	"wx-book-gift/internal/infrastructure/db"
 	repo "wx-book-gift/internal/infrastructure/db/repository"
+	"wx-book-gift/internal/infrastructure/task"
 	"wx-book-gift/internal/infrastructure/wechat"
 	"wx-book-gift/pkg/config"
 	"wx-book-gift/pkg/logger"
@@ -53,11 +54,17 @@ func main() {
 
 	// 创建领域服务
 	signupService := service.NewSignupService(activityRepo, giftRepo, userRepo)
+	drawService := service.NewDrawService(activityRepo, giftRepo, drawResultRepo)
 	resultQueryService := service.NewResultQueryService(drawResultRepo, userRepo, giftRepo)
+
+	// 创建定时任务调度器
+	scheduler := task.NewScheduler(activityRepo, drawService)
+	scheduler.Start()
+	defer scheduler.Stop()
 
 	// 创建应用服务
 	userApp := application.NewUserApp(userRepo, activityRepo, giftRepo, signupService, resultQueryService)
-	adminApp := application.NewAdminApp(activityRepo, giftRepo, drawResultRepo, userRepo)
+	adminApp := application.NewAdminApp(activityRepo, giftRepo, drawResultRepo, userRepo, scheduler)
 
 	// 创建微信授权服务
 	wechatAuth := wechat.NewWechatAuth(cfg)

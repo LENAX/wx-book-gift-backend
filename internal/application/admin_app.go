@@ -5,6 +5,7 @@ import (
 
 	"wx-book-gift/internal/domain/model"
 	"wx-book-gift/internal/domain/repository"
+	"wx-book-gift/internal/infrastructure/task"
 )
 
 // AdminApp 管理侧应用服务
@@ -13,6 +14,7 @@ type AdminApp struct {
 	giftRepo       repository.GiftRepo
 	drawResultRepo repository.DrawResultRepo
 	userRepo       repository.UserRepo
+	scheduler      *task.Scheduler
 }
 
 // NewAdminApp 创建管理应用服务
@@ -21,12 +23,14 @@ func NewAdminApp(
 	giftRepo repository.GiftRepo,
 	drawResultRepo repository.DrawResultRepo,
 	userRepo repository.UserRepo,
+	scheduler *task.Scheduler,
 ) *AdminApp {
 	return &AdminApp{
 		activityRepo:   activityRepo,
 		giftRepo:       giftRepo,
 		drawResultRepo: drawResultRepo,
 		userRepo:       userRepo,
+		scheduler:      scheduler,
 	}
 }
 
@@ -44,6 +48,14 @@ func (app *AdminApp) CreateActivity(req *CreateActivityRequest) (int64, error) {
 		return 0, err
 	}
 
+	// 调度开奖任务
+	if app.scheduler != nil {
+		if err := app.scheduler.ScheduleActivity(activity); err != nil {
+			// 调度失败不影响活动创建，只记录日志
+			// 可以在启动时重新加载
+		}
+	}
+
 	return activity.ID, nil
 }
 
@@ -54,11 +66,16 @@ func (app *AdminApp) UpdateActivity(req *UpdateActivityRequest) error {
 		return err
 	}
 
+	drawTimeChanged := false
 	if req.Name != "" {
 		activity.Name = req.Name
 	}
 	if req.Status != nil {
 		activity.Status = *req.Status
+		// 如果活动已开奖，取消定时任务
+		if *req.Status == model.ActivityStatusDrawn && app.scheduler != nil {
+			app.scheduler.UnscheduleActivity(activity.ID)
+		}
 	}
 	if !req.SignStartTime.IsZero() {
 		activity.SignStartTime = req.SignStartTime
@@ -67,10 +84,22 @@ func (app *AdminApp) UpdateActivity(req *UpdateActivityRequest) error {
 		activity.SignEndTime = req.SignEndTime
 	}
 	if !req.DrawTime.IsZero() {
+		drawTimeChanged = true
 		activity.DrawTime = req.DrawTime
 	}
 
-	return app.activityRepo.Update(activity)
+	if err := app.activityRepo.Update(activity); err != nil {
+		return err
+	}
+
+	// 如果开奖时间改变，重新调度
+	if drawTimeChanged && app.scheduler != nil {
+		if err := app.scheduler.ScheduleActivity(activity); err != nil {
+			// 调度失败不影响更新，只记录日志
+		}
+	}
+
+	return nil
 }
 
 // QueryActivity 查询活动

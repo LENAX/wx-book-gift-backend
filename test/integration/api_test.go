@@ -17,8 +17,10 @@ import (
 	"wx-book-gift/internal/domain/service"
 	"wx-book-gift/internal/infrastructure/db"
 	repo "wx-book-gift/internal/infrastructure/db/repository"
+	"wx-book-gift/internal/infrastructure/task"
 	"wx-book-gift/internal/infrastructure/wechat"
 	"wx-book-gift/pkg/config"
+	"wx-book-gift/pkg/logger"
 )
 
 func setupTestServer(t *testing.T) (*httptest.Server, func()) {
@@ -36,7 +38,14 @@ func setupTestServer(t *testing.T) (*httptest.Server, func()) {
 			AppID:     "test_appid",
 			AppSecret: "test_secret",
 		},
+		Log: config.LogConfig{
+			Level:  "info",
+			Format: "text",
+		},
 	}
+	
+	// 初始化日志
+	logger.Init(cfg)
 	
 	database, err := db.NewConnection(cfg)
 	if err != nil {
@@ -56,11 +65,15 @@ func setupTestServer(t *testing.T) (*httptest.Server, func()) {
 	
 	// 创建领域服务
 	signupService := service.NewSignupService(activityRepo, giftRepo, userRepo)
+	drawService := service.NewDrawService(activityRepo, giftRepo, drawResultRepo)
 	resultQueryService := service.NewResultQueryService(drawResultRepo, userRepo, giftRepo)
+	
+	// 创建定时任务调度器（测试环境不启动）
+	scheduler := task.NewScheduler(activityRepo, drawService)
 	
 	// 创建应用服务
 	userApp := application.NewUserApp(userRepo, activityRepo, giftRepo, signupService, resultQueryService)
-	adminApp := application.NewAdminApp(activityRepo, giftRepo, drawResultRepo, userRepo)
+	adminApp := application.NewAdminApp(activityRepo, giftRepo, drawResultRepo, userRepo, scheduler)
 	
 	// 创建微信授权服务
 	wechatAuth := wechat.NewWechatAuth(cfg)
