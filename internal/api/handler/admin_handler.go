@@ -37,19 +37,21 @@ func (h *AdminHandler) CreateActivity(c *gin.Context) {
 		return
 	}
 
-	signStartTime, err := time.Parse("2006-01-02 15:04:05", req.SignStartTime)
+	// 使用本地时区解析时间，确保与time.Now()的时区一致
+	loc, _ := time.LoadLocation("Local")
+	signStartTime, err := time.ParseInLocation("2006-01-02 15:04:05", req.SignStartTime, loc)
 	if err != nil {
 		c.JSON(http.StatusOK, response.Error(400, "sign_start_time格式错误"))
 		return
 	}
 
-	signEndTime, err := time.Parse("2006-01-02 15:04:05", req.SignEndTime)
+	signEndTime, err := time.ParseInLocation("2006-01-02 15:04:05", req.SignEndTime, loc)
 	if err != nil {
 		c.JSON(http.StatusOK, response.Error(400, "sign_end_time格式错误"))
 		return
 	}
 
-	drawTime, err := time.Parse("2006-01-02 15:04:05", req.DrawTime)
+	drawTime, err := time.ParseInLocation("2006-01-02 15:04:05", req.DrawTime, loc)
 	if err != nil {
 		c.JSON(http.StatusOK, response.Error(400, "draw_time格式错误"))
 		return
@@ -100,8 +102,10 @@ func (h *AdminHandler) UpdateActivity(c *gin.Context) {
 	if req.Status != nil {
 		updateReq.Status = req.Status
 	}
+	// 使用本地时区解析时间，确保与time.Now()的时区一致
+	loc, _ := time.LoadLocation("Local")
 	if req.SignStartTime != nil {
-		t, err := time.Parse("2006-01-02 15:04:05", *req.SignStartTime)
+		t, err := time.ParseInLocation("2006-01-02 15:04:05", *req.SignStartTime, loc)
 		if err != nil {
 			c.JSON(http.StatusOK, response.Error(400, "sign_start_time格式错误"))
 			return
@@ -109,7 +113,7 @@ func (h *AdminHandler) UpdateActivity(c *gin.Context) {
 		updateReq.SignStartTime = t
 	}
 	if req.SignEndTime != nil {
-		t, err := time.Parse("2006-01-02 15:04:05", *req.SignEndTime)
+		t, err := time.ParseInLocation("2006-01-02 15:04:05", *req.SignEndTime, loc)
 		if err != nil {
 			c.JSON(http.StatusOK, response.Error(400, "sign_end_time格式错误"))
 			return
@@ -117,7 +121,7 @@ func (h *AdminHandler) UpdateActivity(c *gin.Context) {
 		updateReq.SignEndTime = t
 	}
 	if req.DrawTime != nil {
-		t, err := time.Parse("2006-01-02 15:04:05", *req.DrawTime)
+		t, err := time.ParseInLocation("2006-01-02 15:04:05", *req.DrawTime, loc)
 		if err != nil {
 			c.JSON(http.StatusOK, response.Error(400, "draw_time格式错误"))
 			return

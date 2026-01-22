@@ -94,6 +94,8 @@ func (app *AdminApp) UpdateActivity(req *UpdateActivityRequest) error {
 
 	// 如果开奖时间改变，重新调度
 	if drawTimeChanged && app.scheduler != nil {
+		// 使用已更新的activity对象（已经设置了新的DrawTime）
+		// 不需要重新从数据库获取，因为activity对象已经更新
 		if err := app.scheduler.ScheduleActivity(activity); err != nil {
 			// 调度失败不影响更新，只记录日志
 		}

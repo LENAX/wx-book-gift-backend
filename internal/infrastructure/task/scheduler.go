@@ -66,7 +66,15 @@ func (s *Scheduler) ScheduleActivity(activity *model.Activity) error {
 	
 	// 如果开奖时间已过，立即执行
 	now := time.Now()
-	if now.After(activity.DrawTime) {
+	// 检查时间是否已过，添加2秒容差处理时间解析和网络延迟误差
+	timeDiff := now.Sub(activity.DrawTime)
+	log := logger.Get()
+	
+	// 如果时间差 >= -2秒（即时间已过或接近2秒内），立即执行
+	// 这样可以处理时间解析误差和网络延迟
+	if timeDiff >= -2*time.Second {
+		log.Infof("活动%d开奖时间已到（当前: %s, 开奖时间: %s, 时间差: %v），立即执行开奖", 
+			activity.ID, now.Format("2006-01-02 15:04:05"), activity.DrawTime.Format("2006-01-02 15:04:05"), timeDiff)
 		go s.executeDraw(activity.ID)
 		return nil
 	}
@@ -89,7 +97,6 @@ func (s *Scheduler) ScheduleActivity(activity *model.Activity) error {
 	}
 	
 	s.entries[activity.ID] = entryID
-	log := logger.Get()
 	log.Infof("活动%d已调度，开奖时间: %s, cron表达式: %s", activity.ID, activity.DrawTime.Format("2006-01-02 15:04:05"), spec)
 	
 	return nil
