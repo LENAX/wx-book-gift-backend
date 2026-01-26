@@ -40,11 +40,13 @@ func (h *UserHandler) GetAuthURL(c *gin.Context) {
 	}))
 }
 
-// Register 微信授权注册
+// Register 微信授权注册（支持 H5 公众号 / 小程序）
 // POST /api/user/register
+// body: { "code": "xxx", "platform": "h5"|"mp" }，platform 默认为 h5
 func (h *UserHandler) Register(c *gin.Context) {
 	var req struct {
-		Code string `json:"code" binding:"required"`
+		Code     string `json:"code" binding:"required"`
+		Platform string `json:"platform"` // h5 | mp，默认 h5
 	}
 
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -52,8 +54,21 @@ func (h *UserHandler) Register(c *gin.Context) {
 		return
 	}
 
-	// 用code换取openid
-	openid, nickname, avatar, err := h.wechatAuth.GetOpenIDByCode(req.Code)
+	if req.Platform == "" {
+		req.Platform = "h5"
+	}
+	if req.Platform != "h5" && req.Platform != "mp" {
+		c.JSON(http.StatusOK, response.Error(400, "platform 必须为 h5 或 mp"))
+		return
+	}
+
+	var openid, nickname, avatar string
+	var err error
+	if req.Platform == "h5" {
+		openid, nickname, avatar, err = h.wechatAuth.GetOpenIDByCodeH5(req.Code)
+	} else {
+		openid, nickname, avatar, err = h.wechatAuth.GetOpenIDByCodeMP(req.Code)
+	}
 	if err != nil {
 		c.JSON(http.StatusOK, response.Error(500, "获取用户信息失败: "+err.Error()))
 		return

@@ -37,8 +37,8 @@ func setupE2EHTTPServer(t *testing.T) (*httptest.Server, *sqlx.DB, func()) {
 			},
 		},
 		Wechat: config.WechatConfig{
-			AppID:     "test_appid",
-			AppSecret: "test_secret",
+			OfficialAccount: config.WechatAppConfig{AppID: "test_oa_appid", AppSecret: "test_oa_secret"},
+			Miniprogram:     config.WechatAppConfig{AppID: "test_mp_appid", AppSecret: "test_mp_secret"},
 		},
 		Log: config.LogConfig{
 			Level:  "debug", // 使用debug级别以便查看详细日志

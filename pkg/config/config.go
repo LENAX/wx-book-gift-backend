@@ -43,11 +43,19 @@ type MySQLConfig struct {
 	Charset  string `yaml:"charset"`
 }
 
-// WechatConfig 微信配置
+// WechatConfig 微信配置（方案B：同时支持公众号 H5 + 小程序）
 type WechatConfig struct {
-	AppID       string `yaml:"app_id"`
-	AppSecret   string `yaml:"app_secret"`
-	RedirectURI string `yaml:"redirect_uri"`
+	// 公众号（H5 网页授权）：获取授权 URL、oauth2/access_token 换 openid
+	OfficialAccount WechatAppConfig `yaml:"official_account"`
+	// 小程序：jscode2session 换 openid
+	Miniprogram WechatAppConfig `yaml:"miniprogram"`
+	RedirectURI string          `yaml:"redirect_uri"`
+}
+
+// WechatAppConfig 单个微信应用的 appid/secret
+type WechatAppConfig struct {
+	AppID     string `yaml:"app_id"`
+	AppSecret string `yaml:"app_secret"`
 }
 
 // LogConfig 日志配置

@@ -16,9 +16,13 @@ database:
     charset: utf8mb4
 
 wechat:
-  app_id: ""  # 微信公众号AppID
-  app_secret: ""  # 微信公众号AppSecret
-  redirect_uri: ""  # 授权回调地址
+  official_account:
+    app_id: ""
+    app_secret: ""
+  miniprogram:
+    app_id: ""
+    app_secret: ""
+  redirect_uri: ""
 
 log:
   level: info

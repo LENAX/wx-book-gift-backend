@@ -16,9 +16,15 @@ database:
     charset: utf8mb4
 
 wechat:
-  app_id: ""  # 微信公众号AppID
-  app_secret: ""  # 微信公众号AppSecret
-  redirect_uri: ""  # 授权回调地址
+  # 公众号（H5 网页授权）：微信公众平台 -> 开发 -> 基本配置 -> AppID/AppSecret
+  official_account:
+    app_id: ""
+    app_secret: ""
+  # 小程序（可选）：微信公众平台 -> 小程序 -> 开发 -> 开发管理 -> 开发设置
+  miniprogram:
+    app_id: ""
+    app_secret: ""
+  redirect_uri: ""  # 可选；H5 授权回调以前端传入的 redirectUrl 为准
 
 log:
   level: debug
