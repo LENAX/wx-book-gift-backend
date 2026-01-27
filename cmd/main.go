@@ -10,12 +10,14 @@ import (
 	"wx-book-gift/internal/domain/service"
 	"wx-book-gift/internal/infrastructure/db"
 	repo "wx-book-gift/internal/infrastructure/db/repository"
+	"wx-book-gift/internal/infrastructure/sms"
 	"wx-book-gift/internal/infrastructure/task"
 	"wx-book-gift/internal/infrastructure/wechat"
 	"wx-book-gift/pkg/config"
 	"wx-book-gift/pkg/logger"
 
 	"github.com/gin-gonic/gin"
+	"github.com/redis/go-redis/v9"
 )
 
 func main() {
@@ -66,11 +68,32 @@ func main() {
 	userApp := application.NewUserApp(userRepo, activityRepo, giftRepo, signupService, resultQueryService)
 	adminApp := application.NewAdminApp(activityRepo, giftRepo, drawResultRepo, userRepo, scheduler)
 
-	// 创建微信授权服务
+	// 创建微信授权服务（保留用于未来扩展）
 	wechatAuth := wechat.NewWechatAuth(cfg)
 
+	// 初始化验证码存储（开发环境用内存，生产环境用Redis）
+	var codeStorage sms.CodeStorage
+	if cfg.Redis.Enabled {
+		redisClient := redis.NewClient(&redis.Options{
+			Addr:     cfg.Redis.Addr,
+			Password: cfg.Redis.Password,
+			DB:       cfg.Redis.DB,
+		})
+		codeStorage = sms.NewRedisStorage(redisClient)
+		log.Info("使用Redis存储验证码")
+	} else {
+		codeStorage = sms.NewMemoryStorage()
+		log.Info("使用内存存储验证码（开发环境）")
+	}
+
+	// 创建短信服务
+	smsService, err := sms.NewSMSService(cfg, codeStorage)
+	if err != nil {
+		log.Fatalf("创建短信服务失败: %v", err)
+	}
+
 	// 设置路由
-	router := api.SetupRouter(userApp, adminApp, wechatAuth)
+	router := api.SetupRouter(userApp, adminApp, wechatAuth, smsService)
 
 	// 设置Gin模式
 	gin.SetMode(cfg.Server.Mode)

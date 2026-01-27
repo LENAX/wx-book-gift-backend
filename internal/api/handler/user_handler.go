@@ -1,10 +1,12 @@
 package handler
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 
 	"wx-book-gift/internal/application"
+	"wx-book-gift/internal/infrastructure/sms"
 	"wx-book-gift/internal/infrastructure/wechat"
 	"wx-book-gift/pkg/response"
 
@@ -15,13 +17,15 @@ import (
 type UserHandler struct {
 	userApp    *application.UserApp
 	wechatAuth *wechat.WechatAuth
+	smsService *sms.SMSService
 }
 
 // NewUserHandler 创建用户处理器
-func NewUserHandler(userApp *application.UserApp, wechatAuth *wechat.WechatAuth) *UserHandler {
+func NewUserHandler(userApp *application.UserApp, wechatAuth *wechat.WechatAuth, smsService *sms.SMSService) *UserHandler {
 	return &UserHandler{
 		userApp:    userApp,
 		wechatAuth: wechatAuth,
+		smsService: smsService,
 	}
 }
 
@@ -218,4 +222,72 @@ func (h *UserHandler) QueryDrawResult(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, response.Success(result))
+}
+
+// SendSMSCode 发送短信验证码
+// POST /api/sms/send
+// body: { "mobile": "13800138000" }
+func (h *UserHandler) SendSMSCode(c *gin.Context) {
+	var req struct {
+		Mobile string `json:"mobile" binding:"required"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusOK, response.Error(400, "参数错误: "+err.Error()))
+		return
+	}
+
+	// 获取客户端IP
+	clientIP := c.ClientIP()
+	if clientIP == "" {
+		clientIP = c.GetHeader("X-Forwarded-For")
+		if clientIP == "" {
+			clientIP = c.GetHeader("X-Real-Ip")
+		}
+	}
+
+	// 发送验证码
+	ctx := context.Background()
+	if err := h.smsService.SendCode(ctx, req.Mobile, clientIP); err != nil {
+		c.JSON(http.StatusOK, response.Error(500, err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.Success(map[string]string{
+		"message": "验证码已发送",
+	}))
+}
+
+// LoginWithSMS 手机号+验证码登录/注册
+// POST /api/user/login
+// body: { "mobile": "13800138000", "code": "123456" }
+func (h *UserHandler) LoginWithSMS(c *gin.Context) {
+	var req struct {
+		Mobile string `json:"mobile" binding:"required"`
+		Code   string `json:"code" binding:"required"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusOK, response.Error(400, "参数错误: "+err.Error()))
+		return
+	}
+
+	// 验证验证码
+	ctx := context.Background()
+	if err := h.smsService.VerifyCode(ctx, req.Mobile, req.Code); err != nil {
+		c.JSON(http.StatusOK, response.Error(400, "验证码错误或已过期"))
+		return
+	}
+
+	// 登录或注册（一次注册+登录模式）
+	userID, hasSignedUp, err := h.userApp.LoginOrRegister(req.Mobile)
+	if err != nil {
+		c.JSON(http.StatusOK, response.Error(500, "登录失败: "+err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.Success(map[string]interface{}{
+		"user_id":       userID,
+		"has_signed_up": hasSignedUp,
+	}))
 }

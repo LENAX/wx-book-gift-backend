@@ -12,6 +12,8 @@ type Config struct {
 	Server   ServerConfig   `yaml:"server"`
 	Database DatabaseConfig `yaml:"database"`
 	Wechat   WechatConfig   `yaml:"wechat"`
+	SMS      SMSConfig      `yaml:"sms"`
+	Redis    RedisConfig    `yaml:"redis"`
 	Log      LogConfig      `yaml:"log"`
 }
 
@@ -58,6 +60,54 @@ type WechatAppConfig struct {
 	AppSecret string `yaml:"app_secret"`
 }
 
+// SMSConfig 短信配置
+type SMSConfig struct {
+	Provider string           `yaml:"provider"` // aliyun 或 tencent
+	Aliyun   AliyunSMSConfig  `yaml:"aliyun"`
+	Tencent  TencentSMSConfig `yaml:"tencent"`
+	Code     CodeConfig       `yaml:"code"`
+}
+
+// AliyunSMSConfig 阿里云短信配置
+type AliyunSMSConfig struct {
+	AccessKeyID     string `yaml:"access_key_id"`
+	AccessKeySecret string `yaml:"access_key_secret"`
+	SignName        string `yaml:"sign_name"`     // 短信签名
+	TemplateCode    string `yaml:"template_code"` // 短信模板CODE
+}
+
+// TencentSMSConfig 腾讯云短信配置
+type TencentSMSConfig struct {
+	SecretID   string `yaml:"secret_id"`
+	SecretKey  string `yaml:"secret_key"`
+	Region     string `yaml:"region"` // 默认 ap-guangzhou
+	SignName   string `yaml:"sign_name"`
+	TemplateID string `yaml:"template_id"`
+	SdkAppID   string `yaml:"sdk_app_id"`
+}
+
+// CodeConfig 验证码配置
+type CodeConfig struct {
+	Length        int             `yaml:"length"`         // 验证码长度，默认6
+	ExpireMinutes int             `yaml:"expire_minutes"` // 过期时间（分钟），默认5
+	RateLimit     RateLimitConfig `yaml:"rate_limit"`
+}
+
+// RateLimitConfig 频率限制配置
+type RateLimitConfig struct {
+	PerMinute int `yaml:"per_minute"` // 每分钟最多发送次数，默认1
+	PerHour   int `yaml:"per_hour"`   // 每小时最多发送次数，默认5
+	PerDay    int `yaml:"per_day"`    // 每天最多发送次数，默认10
+}
+
+// RedisConfig Redis配置
+type RedisConfig struct {
+	Enabled  bool   `yaml:"enabled"`  // 是否启用Redis（生产环境启用，开发环境禁用）
+	Addr     string `yaml:"addr"`     // 地址，如 localhost:6379
+	Password string `yaml:"password"` // 密码
+	DB       int    `yaml:"db"`       // 数据库编号，默认0
+}
+
 // LogConfig 日志配置
 type LogConfig struct {
 	Level  string `yaml:"level"`
@@ -80,8 +130,22 @@ func Load(env string) (*Config, error) {
 		return nil, fmt.Errorf("failed to parse config file: %w", err)
 	}
 
+	// 应用环境变量覆盖
+	applyEnvOverrides(&config)
+
 	globalConfig = &config
 	return &config, nil
+}
+
+// applyEnvOverrides 应用环境变量覆盖配置
+func applyEnvOverrides(cfg *Config) {
+	// 阿里云短信配置环境变量覆盖
+	if accessID := os.Getenv("ALIYUN_ACCESS_ID"); accessID != "" {
+		cfg.SMS.Aliyun.AccessKeyID = accessID
+	}
+	if keySecret := os.Getenv("ALIYUN_KEY_SECRET"); keySecret != "" {
+		cfg.SMS.Aliyun.AccessKeySecret = keySecret
+	}
 }
 
 // Get 获取全局配置

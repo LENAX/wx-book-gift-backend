@@ -32,7 +32,7 @@ func NewUserApp(
 	}
 }
 
-// Register 用户注册
+// Register 用户注册（微信授权方式，保留用于未来扩展）
 func (app *UserApp) Register(openid, nickname, avatar string) (int64, error) {
 	user := &model.User{
 		OpenID:   openid,
@@ -45,6 +45,40 @@ func (app *UserApp) Register(openid, nickname, avatar string) (int64, error) {
 	}
 
 	return user.ID, nil
+}
+
+// LoginOrRegister 手机号登录或注册（一次注册+登录模式）
+// 如果用户不存在则注册，存在则登录
+func (app *UserApp) LoginOrRegister(mobile string) (int64, bool, error) {
+	// 查询用户是否存在
+	user, err := app.userRepo.GetByMobile(mobile)
+	if err != nil {
+		// 用户不存在，创建新用户
+		newUser := &model.User{
+			Mobile:   mobile,
+			Nickname: mobile, // 默认昵称为手机号
+			Avatar:   "",
+		}
+
+		if err := app.userRepo.Save(newUser); err != nil {
+			return 0, false, err
+		}
+
+		// 检查是否已报名（查询是否有礼品记录）
+		hasSignedUp := false
+		// 这里可以查询当前活动，检查用户是否已报名
+		// 为了简化，这里返回false，由调用方根据实际情况判断
+
+		return newUser.ID, hasSignedUp, nil
+	}
+
+	// 用户已存在，返回用户ID
+	// 检查是否已报名
+	hasSignedUp := false
+	// 这里可以查询当前活动，检查用户是否已报名
+	// 为了简化，这里返回false，由调用方根据实际情况判断
+
+	return user.ID, hasSignedUp, nil
 }
 
 // Signup 用户报名

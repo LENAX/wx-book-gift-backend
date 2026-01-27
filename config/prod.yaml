@@ -24,6 +24,29 @@ wechat:
     app_secret: ""
   redirect_uri: ""
 
+sms:
+  provider: tencent
+  tencent:
+    secret_id: ""    # 腾讯云SecretID
+    secret_key: ""   # 腾讯云SecretKey
+    region: ap-guangzhou  # 地域，默认ap-guangzhou
+    sign_name: ""    # 短信签名
+    template_id: ""  # 短信模板ID
+    sdk_app_id: ""   # 短信应用ID
+  code:
+    length: 6        # 验证码长度
+    expire_minutes: 5  # 验证码过期时间（分钟）
+    rate_limit:
+      per_minute: 1  # 每分钟最多发送次数
+      per_hour: 5    # 每小时最多发送次数
+      per_day: 10    # 每天最多发送次数
+
+redis:
+  enabled: true     # 生产环境启用Redis
+  addr: localhost:6379
+  password: ""
+  db: 0
+
 log:
   level: info
   format: json
