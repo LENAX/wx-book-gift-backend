@@ -2,27 +2,6 @@
 server:
   port: 8080
   mode: debug
-  cors:
-    allow_origins:
-      - http://localhost:3000
-      - http://localhost:5173
-    allow_methods:
-      - GET
-      - POST
-      - PUT
-      - DELETE
-      - OPTIONS
-      - PATCH
-    allow_headers:
-      - Origin
-      - Content-Type
-      - Accept
-      - Authorization
-      - X-Requested-With
-    expose_headers:
-      - Content-Length
-    allow_credentials: true
-    max_age: 43200  # 12小时（秒）
 
 database:
   type: sqlite  # sqlite 或 mysql
@@ -52,8 +31,8 @@ sms:
   aliyun:
     access_key_id: ""     # 阿里云AccessKey ID
     access_key_secret: "" # 阿里云AccessKey Secret
-    sign_name: ""         # 短信签名
-    template_code: ""     # 短信模板CODE
+    sign_name: "速通互联验证码"         # 短信签名
+    template_code: "100001"     # 短信模板CODE
   tencent:
     secret_id: ""    # 腾讯云SecretID
     secret_key: ""   # 腾讯云SecretKey
