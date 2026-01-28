@@ -66,7 +66,7 @@ func main() {
 
 	// 创建应用服务
 	userApp := application.NewUserApp(userRepo, activityRepo, giftRepo, signupService, resultQueryService)
-	adminApp := application.NewAdminApp(activityRepo, giftRepo, drawResultRepo, userRepo, scheduler)
+	adminApp := application.NewAdminApp(database, activityRepo, giftRepo, drawResultRepo, userRepo, scheduler)
 
 	// 创建微信授权服务（保留用于未来扩展）
 	wechatAuth := wechat.NewWechatAuth(cfg)
@@ -93,7 +93,7 @@ func main() {
 	}
 
 	// 设置路由
-	router := api.SetupRouter(userApp, adminApp, wechatAuth, smsService)
+	router := api.SetupRouter(cfg, userApp, adminApp, wechatAuth, smsService)
 
 	// 设置Gin模式
 	gin.SetMode(cfg.Server.Mode)

@@ -14,4 +14,6 @@ type ActivityRepo interface {
 	ListUndrawnAndReachDrawTime() ([]*model.Activity, error)
 	// Update 更新活动信息
 	Update(activity *model.Activity) error
+	// Delete 删除活动
+	Delete(id int64) error
 }

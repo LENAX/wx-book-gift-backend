@@ -41,7 +41,6 @@ func createUserTable(db *sqlx.DB, isSQLite bool) error {
 		sql = `
 		CREATE TABLE IF NOT EXISTS t_user (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
-			openid TEXT DEFAULT '',
 			nickname TEXT NOT NULL DEFAULT '',
 			avatar TEXT DEFAULT '',
 			mobile TEXT DEFAULT '',
@@ -54,14 +53,12 @@ func createUserTable(db *sqlx.DB, isSQLite bool) error {
 			create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 		);
-		CREATE INDEX IF NOT EXISTS idx_user_openid ON t_user(openid) WHERE openid != '';
 		CREATE UNIQUE INDEX IF NOT EXISTS idx_user_mobile ON t_user(mobile) WHERE mobile != '';
 		`
 	} else {
 		sql = `
 		CREATE TABLE IF NOT EXISTS t_user (
 			id INT PRIMARY KEY AUTO_INCREMENT,
-			openid VARCHAR(64) DEFAULT '',
 			nickname VARCHAR(64) NOT NULL DEFAULT '',
 			avatar VARCHAR(255) DEFAULT '',
 			mobile VARCHAR(20) DEFAULT '',
@@ -74,7 +71,6 @@ func createUserTable(db *sqlx.DB, isSQLite bool) error {
 			create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-		CREATE INDEX IF NOT EXISTS idx_user_openid ON t_user(openid);
 		CREATE UNIQUE INDEX IF NOT EXISTS idx_user_mobile ON t_user(mobile);
 		`
 	}

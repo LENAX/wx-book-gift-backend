@@ -236,3 +236,28 @@ func (h *AdminHandler) QueryDrawResult(c *gin.Context) {
 
 	c.JSON(http.StatusOK, response.Success(results))
 }
+
+// DeleteActivity 删除活动
+// DELETE /api/admin/activity/delete?activity_id=xxx
+func (h *AdminHandler) DeleteActivity(c *gin.Context) {
+	activityIDStr := c.Query("activity_id")
+	if activityIDStr == "" {
+		c.JSON(http.StatusOK, response.Error(400, "activity_id参数不能为空"))
+		return
+	}
+
+	activityID, err := strconv.ParseInt(activityIDStr, 10, 64)
+	if err != nil {
+		c.JSON(http.StatusOK, response.Error(400, "activity_id参数错误"))
+		return
+	}
+
+	if err := h.adminApp.DeleteActivity(activityID); err != nil {
+		c.JSON(http.StatusOK, response.Error(500, "删除失败: "+err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.Success(map[string]int64{
+		"activity_id": activityID,
+	}))
+}

@@ -30,6 +30,18 @@ func setupE2EHTTPServer(t *testing.T) (*httptest.Server, *sqlx.DB, func()) {
 	tmpFile := "/tmp/test_e2e_http_" + time.Now().Format("20060102150405") + ".db"
 
 	cfg := &config.Config{
+		Server: config.ServerConfig{
+			Port: 8080,
+			Mode: "debug",
+			CORS: config.CORSConfig{
+				AllowOrigins:     []string{"http://localhost:3000", "http://localhost:5173"},
+				AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"},
+				AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization", "X-Requested-With"},
+				ExposeHeaders:    []string{"Content-Length"},
+				AllowCredentials: true,
+				MaxAge:           43200,
+			},
+		},
 		Database: config.DatabaseConfig{
 			Type: "sqlite",
 			SQLite: config.SQLiteConfig{
@@ -76,14 +88,14 @@ func setupE2EHTTPServer(t *testing.T) (*httptest.Server, *sqlx.DB, func()) {
 
 	// 创建应用服务
 	userApp := application.NewUserApp(userRepo, activityRepo, giftRepo, signupService, resultQueryService)
-	adminApp := application.NewAdminApp(activityRepo, giftRepo, drawResultRepo, userRepo, scheduler)
+	adminApp := application.NewAdminApp(database, activityRepo, giftRepo, drawResultRepo, userRepo, scheduler)
 
 	// 创建微信授权服务
 	wechatAuth := wechat.NewWechatAuth(cfg)
 
 	// 设置路由
 	gin.SetMode(gin.TestMode)
-	router := api.SetupRouter(userApp, adminApp, wechatAuth)
+	router := api.SetupRouter(cfg, userApp, adminApp, wechatAuth, nil)
 
 	server := httptest.NewServer(router)
 

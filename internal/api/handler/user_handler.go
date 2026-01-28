@@ -44,52 +44,6 @@ func (h *UserHandler) GetAuthURL(c *gin.Context) {
 	}))
 }
 
-// Register 微信授权注册（支持 H5 公众号 / 小程序）
-// POST /api/user/register
-// body: { "code": "xxx", "platform": "h5"|"mp" }，platform 默认为 h5
-func (h *UserHandler) Register(c *gin.Context) {
-	var req struct {
-		Code     string `json:"code" binding:"required"`
-		Platform string `json:"platform"` // h5 | mp，默认 h5
-	}
-
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusOK, response.Error(400, "参数错误: "+err.Error()))
-		return
-	}
-
-	if req.Platform == "" {
-		req.Platform = "h5"
-	}
-	if req.Platform != "h5" && req.Platform != "mp" {
-		c.JSON(http.StatusOK, response.Error(400, "platform 必须为 h5 或 mp"))
-		return
-	}
-
-	var openid, nickname, avatar string
-	var err error
-	if req.Platform == "h5" {
-		openid, nickname, avatar, err = h.wechatAuth.GetOpenIDByCodeH5(req.Code)
-	} else {
-		openid, nickname, avatar, err = h.wechatAuth.GetOpenIDByCodeMP(req.Code)
-	}
-	if err != nil {
-		c.JSON(http.StatusOK, response.Error(500, "获取用户信息失败: "+err.Error()))
-		return
-	}
-
-	// 注册用户
-	userID, err := h.userApp.Register(openid, nickname, avatar)
-	if err != nil {
-		c.JSON(http.StatusOK, response.Error(500, "注册失败: "+err.Error()))
-		return
-	}
-
-	c.JSON(http.StatusOK, response.Success(map[string]int64{
-		"user_id": userID,
-	}))
-}
-
 // Signup 报名+提交礼品
 // POST /api/user/signup
 func (h *UserHandler) Signup(c *gin.Context) {
@@ -280,7 +234,7 @@ func (h *UserHandler) LoginWithSMS(c *gin.Context) {
 	}
 
 	// 登录或注册（一次注册+登录模式）
-	userID, hasSignedUp, err := h.userApp.LoginOrRegister(req.Mobile)
+	userID, isNewUser, hasSignedUp, err := h.userApp.LoginOrRegister(req.Mobile)
 	if err != nil {
 		c.JSON(http.StatusOK, response.Error(500, "登录失败: "+err.Error()))
 		return
@@ -288,6 +242,19 @@ func (h *UserHandler) LoginWithSMS(c *gin.Context) {
 
 	c.JSON(http.StatusOK, response.Success(map[string]interface{}{
 		"user_id":       userID,
+		"is_new_user":  isNewUser,
 		"has_signed_up": hasSignedUp,
 	}))
+}
+
+// QueryActivityList 查询活动列表（用户端，过滤已开奖的活动）
+// GET /api/user/activity/list
+func (h *UserHandler) QueryActivityList(c *gin.Context) {
+	activities, err := h.userApp.QueryActivityList()
+	if err != nil {
+		c.JSON(http.StatusOK, response.Error(500, err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.Success(activities))
 }

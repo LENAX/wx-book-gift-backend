@@ -3,6 +3,7 @@ package application
 import (
 	"time"
 
+	"github.com/jmoiron/sqlx"
 	"wx-book-gift/internal/domain/model"
 	"wx-book-gift/internal/domain/repository"
 	"wx-book-gift/internal/infrastructure/task"
@@ -10,6 +11,7 @@ import (
 
 // AdminApp 管理侧应用服务
 type AdminApp struct {
+	db             *sqlx.DB
 	activityRepo   repository.ActivityRepo
 	giftRepo       repository.GiftRepo
 	drawResultRepo repository.DrawResultRepo
@@ -19,6 +21,7 @@ type AdminApp struct {
 
 // NewAdminApp 创建管理应用服务
 func NewAdminApp(
+	db *sqlx.DB,
 	activityRepo repository.ActivityRepo,
 	giftRepo repository.GiftRepo,
 	drawResultRepo repository.DrawResultRepo,
@@ -26,6 +29,7 @@ func NewAdminApp(
 	scheduler *task.Scheduler,
 ) *AdminApp {
 	return &AdminApp{
+		db:             db,
 		activityRepo:   activityRepo,
 		giftRepo:       giftRepo,
 		drawResultRepo: drawResultRepo,
@@ -221,6 +225,49 @@ func (app *AdminApp) QueryDrawResult(activityID int64, userID *int64) ([]*DrawRe
 	}
 
 	return resultVOs, nil
+}
+
+// DeleteActivity 删除活动（级联删除关联数据，使用事务保证原子性）
+func (app *AdminApp) DeleteActivity(activityID int64) error {
+	// 先查询活动是否存在（在事务外查询，避免事务时间过长）
+	_, err := app.activityRepo.GetByID(activityID)
+	if err != nil {
+		return err
+	}
+
+	// 取消定时任务（如果存在，在事务外执行，避免影响数据库事务）
+	if app.scheduler != nil {
+		app.scheduler.UnscheduleActivity(activityID)
+	}
+
+	// 开始事务
+	tx, err := app.db.Beginx()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback() // 确保在函数返回时回滚（如果未提交）
+
+	// 在事务中删除抽奖结果
+	if _, err := tx.Exec(`DELETE FROM t_draw_result WHERE activity_id = ?`, activityID); err != nil {
+		return err
+	}
+
+	// 在事务中删除礼品
+	if _, err := tx.Exec(`DELETE FROM t_gift WHERE activity_id = ?`, activityID); err != nil {
+		return err
+	}
+
+	// 在事务中删除活动
+	if _, err := tx.Exec(`DELETE FROM t_activity WHERE id = ?`, activityID); err != nil {
+		return err
+	}
+
+	// 提交事务
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 // CreateActivityRequest 创建活动请求

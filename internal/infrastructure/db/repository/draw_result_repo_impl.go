@@ -51,3 +51,10 @@ func (r *drawResultRepoImpl) ListByActivityID(activityID int64) ([]*model.DrawRe
 	}
 	return results, nil
 }
+
+// DeleteByActivityID 根据活动ID删除所有抽奖结果
+func (r *drawResultRepoImpl) DeleteByActivityID(activityID int64) error {
+	sql := `DELETE FROM t_draw_result WHERE activity_id = ?`
+	_, err := r.db.Exec(sql, activityID)
+	return err
+}
