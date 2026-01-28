@@ -5,7 +5,6 @@ import "time"
 // User 用户领域模型
 type User struct {
 	ID              int64     `db:"id"`
-	OpenID          string    `db:"openid"`
 	Nickname        string    `db:"nickname"`
 	Avatar          string    `db:"avatar"`
 	Mobile          string    `db:"mobile"`

@@ -100,3 +100,10 @@ func (r *giftRepoImpl) Update(gift *model.Gift) error {
 	_, err := r.db.NamedExec(sql, gift)
 	return err
 }
+
+// DeleteByActivityID 根据活动ID删除所有礼品
+func (r *giftRepoImpl) DeleteByActivityID(activityID int64) error {
+	sql := `DELETE FROM t_gift WHERE activity_id = ?`
+	_, err := r.db.Exec(sql, activityID)
+	return err
+}

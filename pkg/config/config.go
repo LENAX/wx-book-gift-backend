@@ -19,8 +19,19 @@ type Config struct {
 
 // ServerConfig 服务器配置
 type ServerConfig struct {
-	Port int    `yaml:"port"`
-	Mode string `yaml:"mode"`
+	Port int        `yaml:"port"`
+	Mode string     `yaml:"mode"`
+	CORS CORSConfig `yaml:"cors"`
+}
+
+// CORSConfig CORS跨域配置
+type CORSConfig struct {
+	AllowOrigins     []string `yaml:"allow_origins"`     // 允许的源地址列表
+	AllowMethods     []string `yaml:"allow_methods"`     // 允许的HTTP方法
+	AllowHeaders     []string `yaml:"allow_headers"`     // 允许的请求头
+	ExposeHeaders    []string `yaml:"expose_headers"`    // 暴露的响应头
+	AllowCredentials bool     `yaml:"allow_credentials"` // 是否允许携带凭证
+	MaxAge           int      `yaml:"max_age"`           // 预检请求缓存时间（秒）
 }
 
 // DatabaseConfig 数据库配置

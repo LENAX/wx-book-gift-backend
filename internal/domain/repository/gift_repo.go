@@ -16,4 +16,6 @@ type GiftRepo interface {
 	Exists(activityID, userID int64) (bool, error)
 	// Update 更新礼品信息
 	Update(gift *model.Gift) error
+	// DeleteByActivityID 根据活动ID删除所有礼品
+	DeleteByActivityID(activityID int64) error
 }

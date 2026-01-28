@@ -8,10 +8,10 @@ import (
 
 // UserApp 用户侧应用服务
 type UserApp struct {
-	userRepo          repository.UserRepo
-	activityRepo      repository.ActivityRepo
-	giftRepo          repository.GiftRepo
-	signupService     *service.SignupService
+	userRepo           repository.UserRepo
+	activityRepo       repository.ActivityRepo
+	giftRepo           repository.GiftRepo
+	signupService      *service.SignupService
 	resultQueryService *service.ResultQueryService
 }
 
@@ -24,32 +24,18 @@ func NewUserApp(
 	resultQueryService *service.ResultQueryService,
 ) *UserApp {
 	return &UserApp{
-		userRepo:          userRepo,
-		activityRepo:      activityRepo,
-		giftRepo:          giftRepo,
-		signupService:     signupService,
+		userRepo:           userRepo,
+		activityRepo:       activityRepo,
+		giftRepo:           giftRepo,
+		signupService:      signupService,
 		resultQueryService: resultQueryService,
 	}
 }
 
-// Register 用户注册（微信授权方式，保留用于未来扩展）
-func (app *UserApp) Register(openid, nickname, avatar string) (int64, error) {
-	user := &model.User{
-		OpenID:   openid,
-		Nickname: nickname,
-		Avatar:   avatar,
-	}
-
-	if err := app.userRepo.Save(user); err != nil {
-		return 0, err
-	}
-
-	return user.ID, nil
-}
-
 // LoginOrRegister 手机号登录或注册（一次注册+登录模式）
 // 如果用户不存在则注册，存在则登录
-func (app *UserApp) LoginOrRegister(mobile string) (int64, bool, error) {
+// 返回：用户ID、是否为新用户、是否已报名
+func (app *UserApp) LoginOrRegister(mobile string) (int64, bool, bool, error) {
 	// 查询用户是否存在
 	user, err := app.userRepo.GetByMobile(mobile)
 	if err != nil {
@@ -61,24 +47,19 @@ func (app *UserApp) LoginOrRegister(mobile string) (int64, bool, error) {
 		}
 
 		if err := app.userRepo.Save(newUser); err != nil {
-			return 0, false, err
+			return 0, false, false, err
 		}
 
-		// 检查是否已报名（查询是否有礼品记录）
-		hasSignedUp := false
-		// 这里可以查询当前活动，检查用户是否已报名
-		// 为了简化，这里返回false，由调用方根据实际情况判断
-
-		return newUser.ID, hasSignedUp, nil
+		// 新用户，未报名
+		return newUser.ID, true, false, nil
 	}
 
-	// 用户已存在，返回用户ID
-	// 检查是否已报名
+	// 用户已存在，检查是否已报名（查询是否有礼品记录）
 	hasSignedUp := false
 	// 这里可以查询当前活动，检查用户是否已报名
 	// 为了简化，这里返回false，由调用方根据实际情况判断
 
-	return user.ID, hasSignedUp, nil
+	return user.ID, false, hasSignedUp, nil
 }
 
 // Signup 用户报名
@@ -172,6 +153,34 @@ func (app *UserApp) QueryDrawResult(activityID, userID int64) (*service.DrawResu
 	}
 
 	return app.resultQueryService.GetDrawResult(activityID, userID)
+}
+
+// QueryActivityList 查询活动列表（用户端，过滤已开奖的活动）
+func (app *UserApp) QueryActivityList() ([]*ActivityVO, error) {
+	// 查询所有活动
+	activities, err := app.activityRepo.List(nil)
+	if err != nil {
+		return nil, err
+	}
+
+	// 过滤掉已开奖的活动（status = 2）
+	result := make([]*ActivityVO, 0, len(activities))
+	for _, activity := range activities {
+		if activity.Status != model.ActivityStatusDrawn {
+			result = append(result, &ActivityVO{
+				ID:            activity.ID,
+				Name:          activity.Name,
+				Status:        activity.Status,
+				SignStartTime: activity.SignStartTime,
+				SignEndTime:   activity.SignEndTime,
+				DrawTime:      activity.DrawTime,
+				CreateTime:    activity.CreateTime,
+				UpdateTime:    activity.UpdateTime,
+			})
+		}
+	}
+
+	return result, nil
 }
 
 // SignupRequest 报名请求

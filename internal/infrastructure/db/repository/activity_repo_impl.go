@@ -101,3 +101,10 @@ func (r *activityRepoImpl) Update(activity *model.Activity) error {
 	_, err := r.db.NamedExec(sql, activity)
 	return err
 }
+
+// Delete 删除活动
+func (r *activityRepoImpl) Delete(id int64) error {
+	sql := `DELETE FROM t_activity WHERE id = ?`
+	_, err := r.db.Exec(sql, id)
+	return err
+}

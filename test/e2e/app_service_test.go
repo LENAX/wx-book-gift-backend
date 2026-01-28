@@ -79,7 +79,7 @@ func TestAppServiceFullFlow(t *testing.T) {
 	
 	// 创建应用服务
 	userApp := application.NewUserApp(userRepo, activityRepo, giftRepo, signupService, resultQueryService)
-	adminApp := application.NewAdminApp(activityRepo, giftRepo, drawResultRepo, userRepo, scheduler)
+	adminApp := application.NewAdminApp(database, activityRepo, giftRepo, drawResultRepo, userRepo, scheduler)
 	
 	now := time.Now()
 	
