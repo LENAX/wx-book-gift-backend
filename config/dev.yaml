@@ -52,8 +52,8 @@ sms:
   aliyun:
     access_key_id: ""     # 阿里云AccessKey ID
     access_key_secret: "" # 阿里云AccessKey Secret
-    sign_name: "速通互联验证码"         # 短信签名
-    template_code: "100001"     # 短信模板CODE
+    sign_name: ""         # 短信签名
+    template_code: ""     # 短信模板CODE
   tencent:
     secret_id: ""    # 腾讯云SecretID
     secret_key: ""   # 腾讯云SecretKey
